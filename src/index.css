@@ -1,0 +1,406 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --pixel-ink: #5C3D2E;
+    --pixel-ink-deep: #3E261B;
+    --pixel-cream: #FFFBF2;
+    --pixel-ivory: #FFF5E4;
+    --pixel-pink: #FAD4DF;
+    --pixel-blue: #CFEBF9;
+    --pixel-lavender: #DFD5F5;
+    --pixel-yellow: #FDE69A;
+    --pixel-mint: #CBEFD8;
+    --pixel-peach: #FCD5BE;
+  }
+
+  html {
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--pixel-cream);
+    color: var(--pixel-ink-deep);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Crisp Pixel Typography Helpers */
+.font-pixel {
+  font-family: 'Press Start 2P', 'Nunito', monospace;
+  letter-spacing: 0.03em;
+}
+
+.font-pixel-vi {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Subtle 16-bit Pixel Checkerboard Dither Texture */
+.pixel-dither-light {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.36) 1px, transparent 0);
+  background-size: 6px 6px;
+}
+
+.pixel-dither-night {
+  background-image: radial-gradient(rgba(253, 230, 154, 0.14) 1px, transparent 0);
+  background-size: 8px 8px;
+}
+
+.pixel-wallpaper-stripes {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(250, 212, 223, 0.22) 0px,
+    rgba(250, 212, 223, 0.22) 16px,
+    transparent 16px,
+    transparent 32px
+  );
+}
+
+.pixel-wood-floor {
+  background-color: #E8C7A5;
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      rgba(92, 61, 46, 0.14) 0px,
+      rgba(92, 61, 46, 0.14) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(92, 61, 46, 0.08) 0px,
+      rgba(92, 61, 46, 0.08) 2px,
+      transparent 2px,
+      transparent 48px
+    );
+}
+
+/* Authentic 16-bit Pixel Window Frames (Zero glassmorphism, crisp stepped bevels) */
+.pixel-box {
+  border: 3px solid #5C3D2E;
+  box-shadow:
+    inset -3px -3px 0px 0px rgba(92, 61, 46, 0.13),
+    inset 3px 3px 0px 0px rgba(255, 255, 255, 0.78),
+    4px 4px 0px 0px rgba(92, 61, 46, 0.24);
+}
+
+.pixel-box-rpg {
+  border: 4px solid #5C3D2E;
+  box-shadow:
+    inset 0 0 0 3px #FFFDF8,
+    inset 0 0 0 5px #E5C7AE,
+    0px 6px 0px 0px rgba(92, 61, 46, 0.22);
+}
+
+.pixel-box-rpg-night {
+  border: 4px solid #FDE69A;
+  box-shadow:
+    inset 0 0 0 3px #2B224C,
+    inset 0 0 0 5px #6E5AA3,
+    0px 6px 0px 0px rgba(18, 12, 42, 0.6);
+}
+
+.pixel-box-ornate {
+  border: 4px solid #5C3D2E;
+  box-shadow:
+    inset 0 0 0 4px #FFFDF8,
+    inset 0 0 0 7px #FAD4DF,
+    inset 0 0 0 9px #5C3D2E,
+    6px 6px 0px 0px rgba(92, 61, 46, 0.22);
+}
+
+.pixel-box-sm {
+  border: 2px solid #5C3D2E;
+  box-shadow:
+    inset -2px -2px 0px 0px rgba(92, 61, 46, 0.1),
+    inset 2px 2px 0px 0px rgba(255, 255, 255, 0.7),
+    3px 3px 0px 0px rgba(92, 61, 46, 0.2);
+}
+
+.pixel-box-night {
+  border: 3px solid #FDE69A;
+  box-shadow:
+    inset -3px -3px 0px 0px rgba(25, 19, 54, 0.45),
+    inset 3px 3px 0px 0px rgba(255, 255, 255, 0.14),
+    4px 4px 0px 0px rgba(20, 14, 46, 0.55);
+}
+
+.pixel-btn {
+  border: 3px solid #5C3D2E;
+  box-shadow:
+    inset -3px -3px 0px 0px rgba(92, 61, 46, 0.18),
+    inset 3px 3px 0px 0px rgba(255, 255, 255, 0.7),
+    0px 4px 0px 0px #5C3D2E;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset -3px -3px 0px 0px rgba(92, 61, 46, 0.18),
+    inset 3px 3px 0px 0px rgba(255, 255, 255, 0.8),
+    0px 6px 0px 0px #5C3D2E;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset -2px -2px 0px 0px rgba(92, 61, 46, 0.18),
+    inset 2px 2px 0px 0px rgba(255, 255, 255, 0.5),
+    0px 1px 0px 0px #5C3D2E;
+}
+
+.pixel-photo-frame {
+  border: 4px solid #5C3D2E;
+  background-color: #FFFDF8;
+  box-shadow:
+    inset 0 0 0 4px #FDE69A,
+    inset 0 0 0 6px #5C3D2E,
+    5px 5px 0px 0px rgba(92, 61, 46, 0.22);
+}
+
+/* Compositor-only Pixel Animations */
+@keyframes pixelFadeIn {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0px); }
+}
+
+@keyframes levelTitleReveal {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+
+@keyframes cardUnfurl {
+  0% { opacity: 0; transform: translateY(20px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes floatCloud {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(18px); }
+}
+
+@keyframes floatCloudReverse {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-18px); }
+}
+
+@keyframes bobGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes babyHop {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  45% { transform: translateY(-10px) scale(1.03); }
+  60% { transform: translateY(-10px) scale(1.03); }
+}
+
+@keyframes flowerSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes butterflyFlight {
+  0%, 100% { transform: translate(0px, 0px); }
+  25% { transform: translate(12px, -9px); }
+  50% { transform: translate(22px, -2px); }
+  75% { transform: translate(10px, 6px); }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.8); }
+}
+
+@keyframes shootingStar {
+  0% { transform: translate(0px, 0px) scale(0.6); opacity: 0; }
+  12% { opacity: 1; }
+  45% { transform: translate(110px, 52px) scale(1); opacity: 0; }
+  100% { transform: translate(110px, 52px) scale(1); opacity: 0; }
+}
+
+@keyframes balloonRise {
+  0% { transform: translateY(44px); opacity: 0; }
+  18% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(-22px); opacity: 0.96; }
+}
+
+@keyframes balloonDriftContinuous {
+  0% { transform: translateY(36px) translateX(0px); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: translateY(-42px) translateX(8px); opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateY(-120px) translateX(-6px); opacity: 0; }
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(-24px) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(420px) rotate(360deg); opacity: 0; }
+}
+
+@keyframes starPopFloat {
+  0% { transform: translateY(0px) scale(0.7); opacity: 0; }
+  20% { transform: translateY(-10px) scale(1.12); opacity: 1; }
+  80% { transform: translateY(-38px) scale(1); opacity: 1; }
+  100% { transform: translateY(-54px) scale(0.95); opacity: 0; }
+}
+
+@keyframes heartRise {
+  0% { transform: translateY(8px) scale(0.75); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-48px) scale(1.1); opacity: 0; }
+}
+
+@keyframes zzzFloat {
+  0% { transform: translate(0px, 0px) scale(0.8); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(10px, -20px) scale(1.08); opacity: 0; }
+}
+
+@keyframes starBurst {
+  0% { transform: translate(0, 0) scale(0.45); opacity: 1; }
+  100% { transform: translate(var(--burst-x, 40px), var(--burst-y, -40px)) scale(1.15); opacity: 0; }
+}
+
+@keyframes pulseRingPixel {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.12); opacity: 0.42; }
+}
+
+@keyframes glowBreath {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.78; transform: scale(1.06); }
+}
+
+@keyframes curtainPixelIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.animate-pixel-fade {
+  animation: pixelFadeIn 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-level-title {
+  animation: levelTitleReveal 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-card-unfurl {
+  animation: cardUnfurl 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.animate-float-cloud {
+  animation: floatCloud 7.5s ease-in-out infinite;
+}
+
+.animate-float-cloud-reverse {
+  animation: floatCloudReverse 9s ease-in-out infinite;
+}
+
+.animate-bob-gentle {
+  animation: bobGentle 2.2s steps(4, end) infinite;
+}
+
+.animate-baby-hop {
+  animation: babyHop 1.4s ease-in-out infinite;
+}
+
+.animate-flower-sway {
+  transform-origin: bottom center;
+  animation: flowerSway 3.2s steps(4, end) infinite;
+}
+
+.animate-butterfly {
+  animation: butterflyFlight 5.4s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle 2.4s steps(3, end) infinite;
+}
+
+.animate-shooting-star {
+  animation: shootingStar 6.5s ease-out infinite;
+}
+
+.animate-balloon-rise {
+  animation: balloonRise 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-balloon-drift {
+  animation: balloonDriftContinuous 6.8s ease-in-out infinite;
+}
+
+.animate-confetti-fall {
+  animation: confettiFall 4.6s linear infinite;
+}
+
+.animate-star-pop {
+  animation: starPopFloat 1.25s ease-out forwards;
+}
+
+.animate-heart-rise {
+  animation: heartRise 2.8s ease-out infinite;
+}
+
+.animate-zzz {
+  animation: zzzFloat 2.6s ease-out infinite;
+}
+
+.animate-star-burst {
+  animation: starBurst 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-pixel {
+  animation: pulseRingPixel 1.8s steps(3, end) infinite;
+}
+
+.animate-glow-breath {
+  animation: glowBreath 3.2s ease-in-out infinite;
+}
+
+.animate-curtain-in {
+  animation: curtainPixelIn 220ms steps(4, end) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-cloud,
+  .animate-float-cloud-reverse,
+  .animate-bob-gentle,
+  .animate-baby-hop,
+  .animate-flower-sway,
+  .animate-butterfly,
+  .animate-twinkle,
+  .animate-shooting-star,
+  .animate-balloon-drift,
+  .animate-confetti-fall,
+  .animate-heart-rise,
+  .animate-zzz,
+  .animate-pulse-pixel,
+  .animate-glow-breath {
+    animation: none !important;
+  }
+}
