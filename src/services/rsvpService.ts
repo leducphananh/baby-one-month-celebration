@@ -1,4 +1,16 @@
-import { BABY_CONFIG } from '../config/babyConfig';
+import { BABY_CONFIG } from '@/config/babyConfig';
+import {
+  hasLikelySpamContent,
+  hasSuspiciousRepetition,
+  hasUrlOrContact,
+  normalizeSpaces,
+} from '@/lib/spam';
+import {
+  getSupabaseClient,
+  getSupabaseConfig,
+  type WishRecord,
+  type WishRelationship,
+} from '@/lib/supabase';
 
 export interface RSVPSubmission {
   guestName: string;
@@ -6,6 +18,7 @@ export interface RSVPSubmission {
   attending: boolean;
   guestCount: number;
   message: string;
+  website?: string;
   submittedAt: string;
 }
 
@@ -13,30 +26,46 @@ export interface WishSubmission {
   id: string;
   sender: string;
   message: string;
-  createdAt: string;
+  relationship: WishRelationship;
+  likes_count: number;
+  created_at: string;
+  createdAt?: string;
 }
 
 export interface SubmissionResult<T> {
   ok: boolean;
   persistedToBackend: boolean;
+  mode?: 'google_sheet' | 'supabase' | 'local';
   data?: T;
   error?: string;
+  code?: string;
 }
 
 const LOCAL_RSVP_KEY = 'pixel_baby_adventure_rsvps';
-const LOCAL_WISHES_KEY = 'pixel_baby_adventure_wishes';
+const LOCAL_WISHES_KEY = 'pixel_baby_adventure_wishes_v2';
 
 export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    BABY_CONFIG.backend.supabaseUrl && BABY_CONFIG.backend.supabaseAnonKey
-  );
+  return getSupabaseConfig().isConfigured;
+}
+
+function saveLocalRSVP(record: RSVPSubmission): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existingRaw = window.localStorage.getItem(LOCAL_RSVP_KEY);
+    const existing: RSVPSubmission[] = existingRaw
+      ? JSON.parse(existingRaw)
+      : [];
+    existing.unshift(record);
+    window.localStorage.setItem(LOCAL_RSVP_KEY, JSON.stringify(existing));
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 /**
- * Decoupled RSVP submission service.
- * When Supabase credentials are configured in BABY_CONFIG.backend,
- * submits via Supabase REST API; otherwise stores locally for preview
- * and explicitly reports persistedToBackend: false.
+ * RSVP submission service:
+ * Calls Next.js `/api/rsvp` (Google Sheets + Supabase backup).
+ * Falls back to localStorage preview only if no remote backend is configured.
  */
 export async function submitRSVP(
   payload: Omit<RSVPSubmission, 'submittedAt'>
@@ -46,62 +75,53 @@ export async function submitRSVP(
     submittedAt: new Date().toISOString(),
   };
 
-  if (isSupabaseConfigured()) {
-    try {
-      const endpoint = `${BABY_CONFIG.backend.supabaseUrl.replace(/\/$/, '')}/rest/v1/${BABY_CONFIG.backend.rsvpTable}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: BABY_CONFIG.backend.supabaseAnonKey,
-          Authorization: `Bearer ${BABY_CONFIG.backend.supabaseAnonKey}`,
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify({
-          guest_name: record.guestName,
-          phone: record.phone || null,
-          attending: record.attending,
-          guest_count: record.attending ? record.guestCount : 0,
-          message: record.message || null,
-          submitted_at: record.submittedAt,
-        }),
-      });
+  try {
+    const res = await fetch('/api/rsvp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-      if (!res.ok) {
-        return {
-          ok: false,
-          persistedToBackend: false,
-          error: `Backend error (${res.status})`,
-        };
-      }
+    const json = (await res.json()) as {
+      success?: boolean;
+      persistedToBackend?: boolean;
+      mode?: 'google_sheet' | 'supabase' | 'local';
+      message?: string;
+      code?: string;
+    };
 
-      return { ok: true, persistedToBackend: true, data: record };
-    } catch {
+    if (!res.ok || !json.success) {
       return {
         ok: false,
         persistedToBackend: false,
-        error: 'Network error while reaching backend',
+        error: json.message || `Server error (${res.status})`,
+        code: json.code,
       };
     }
-  }
 
-  // Local preview mode: store in browser localStorage and honestly flag persistedToBackend: false
-  try {
-    const existingRaw = window.localStorage.getItem(LOCAL_RSVP_KEY);
-    const existing: RSVPSubmission[] = existingRaw
-      ? JSON.parse(existingRaw)
-      : [];
-    existing.unshift(record);
-    window.localStorage.setItem(LOCAL_RSVP_KEY, JSON.stringify(existing));
+    saveLocalRSVP(record);
+
+    return {
+      ok: true,
+      persistedToBackend: Boolean(json.persistedToBackend),
+      mode: json.mode || (json.persistedToBackend ? 'supabase' : 'local'),
+      data: record,
+    };
   } catch {
-    // Even if storage is unavailable, allow graceful preview
+    saveLocalRSVP(record);
+    return {
+      ok: true,
+      persistedToBackend: false,
+      mode: 'local',
+      data: record,
+    };
   }
-
-  await new Promise((resolve) => window.setTimeout(resolve, 350));
-  return { ok: true, persistedToBackend: false, data: record };
 }
 
+// ==================== WISHES & REALTIME GUESTBOOK ====================
+
 export function loadLocalWishes(): WishSubmission[] {
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_WISHES_KEY);
     if (!raw) return [];
@@ -112,59 +132,219 @@ export function loadLocalWishes(): WishSubmission[] {
   }
 }
 
-export async function submitWish(
-  sender: string,
-  message: string
-): Promise<SubmissionResult<WishSubmission>> {
-  const wish: WishSubmission = {
-    id: `wish-${Date.now()}`,
-    sender: sender.trim(),
-    message: message.trim(),
-    createdAt: new Date().toLocaleDateString('vi-VN'),
-  };
-
-  if (isSupabaseConfigured()) {
-    try {
-      const endpoint = `${BABY_CONFIG.backend.supabaseUrl.replace(/\/$/, '')}/rest/v1/${BABY_CONFIG.backend.wishesTable}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: BABY_CONFIG.backend.supabaseAnonKey,
-          Authorization: `Bearer ${BABY_CONFIG.backend.supabaseAnonKey}`,
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify({
-          sender: wish.sender,
-          message: wish.message,
-          created_at: new Date().toISOString(),
-        }),
-      });
-      if (!res.ok) {
-        return {
-          ok: false,
-          persistedToBackend: false,
-          error: `Backend error (${res.status})`,
-        };
-      }
-      return { ok: true, persistedToBackend: true, data: wish };
-    } catch {
-      return {
-        ok: false,
-        persistedToBackend: false,
-        error: 'Network error while reaching backend',
-      };
-    }
-  }
-
+function saveLocalWishes(list: WishSubmission[]): void {
+  if (typeof window === 'undefined') return;
   try {
-    const existing = loadLocalWishes();
-    existing.unshift(wish);
-    window.localStorage.setItem(LOCAL_WISHES_KEY, JSON.stringify(existing));
+    window.localStorage.setItem(LOCAL_WISHES_KEY, JSON.stringify(list));
   } catch {
     // Ignore storage quota issues
   }
+}
 
-  await new Promise((resolve) => window.setTimeout(resolve, 250));
-  return { ok: true, persistedToBackend: false, data: wish };
+function mapSupabaseWish(row: WishRecord): WishSubmission {
+  return {
+    id: row.id,
+    sender: row.sender,
+    message: row.message,
+    relationship: row.relationship || 'friend',
+    likes_count: row.likes_count || 0,
+    created_at: row.created_at,
+  };
+}
+
+export async function fetchWishes(): Promise<{
+  data: WishSubmission[];
+  persistedToBackend: boolean;
+}> {
+  const client = getSupabaseClient();
+  if (client) {
+    try {
+      const { data, error } = await client
+        .from(BABY_CONFIG.backend.wishesTable)
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (!error && Array.isArray(data)) {
+        return {
+          data: (data as WishRecord[]).map(mapSupabaseWish),
+          persistedToBackend: true,
+        };
+      }
+    } catch (err) {
+      console.warn('Supabase fetch wishes failed, using local fallback:', err);
+    }
+  }
+
+  return {
+    data: loadLocalWishes(),
+    persistedToBackend: false,
+  };
+}
+
+export async function submitWish(
+  senderRaw: string,
+  messageRaw: string,
+  relationship: WishRelationship = 'friend'
+): Promise<SubmissionResult<WishSubmission>> {
+  const sender = normalizeSpaces(senderRaw);
+  const message = normalizeSpaces(messageRaw);
+
+  if (
+    !sender ||
+    !message ||
+    sender.length < 2 ||
+    sender.length > 60 ||
+    message.length > 300 ||
+    hasSuspiciousRepetition(sender) ||
+    hasSuspiciousRepetition(message) ||
+    hasLikelySpamContent(message) ||
+    hasUrlOrContact(message)
+  ) {
+    return {
+      ok: false,
+      persistedToBackend: false,
+      code: 'INVALID_WISH',
+      error: 'Invalid or spammy wish content',
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const fallbackWish: WishSubmission = {
+    id: `wish-${Date.now()}`,
+    sender,
+    message,
+    relationship,
+    likes_count: 0,
+    created_at: nowIso,
+  };
+
+  const client = getSupabaseClient();
+  if (client) {
+    try {
+      const { data, error } = await client
+        .from(BABY_CONFIG.backend.wishesTable)
+        .insert([
+          {
+            sender,
+            message,
+            relationship,
+            likes_count: 0,
+          },
+        ])
+        .select()
+        .single();
+
+      if (!error && data) {
+        return {
+          ok: true,
+          persistedToBackend: true,
+          mode: 'supabase',
+          data: mapSupabaseWish(data as WishRecord),
+        };
+      }
+    } catch (err) {
+      console.warn('Supabase submit wish error, falling back to local:', err);
+    }
+  }
+
+  const existing = loadLocalWishes();
+  existing.unshift(fallbackWish);
+  saveLocalWishes(existing);
+
+  return {
+    ok: true,
+    persistedToBackend: false,
+    mode: 'local',
+    data: fallbackWish,
+  };
+}
+
+export async function likeWish(id: string): Promise<boolean> {
+  const client = getSupabaseClient();
+  if (client && !id.startsWith('wish-') && !id.startsWith('seed-')) {
+    try {
+      const { error: rpcError } = await client.rpc(
+        'increment_baby_wish_like',
+        { entry_id: id }
+      );
+      if (!rpcError) return true;
+
+      const { data } = await client
+        .from(BABY_CONFIG.backend.wishesTable)
+        .select('likes_count')
+        .eq('id', id)
+        .single();
+
+      if (data) {
+        await client
+          .from(BABY_CONFIG.backend.wishesTable)
+          .update({ likes_count: (data.likes_count || 0) + 1 })
+          .eq('id', id);
+        return true;
+      }
+    } catch (err) {
+      console.warn('Supabase likeWish error, falling back to local:', err);
+    }
+  }
+
+  const list = loadLocalWishes();
+  const idx = list.findIndex((item) => item.id === id);
+  if (idx !== -1) {
+    list[idx].likes_count = (list[idx].likes_count || 0) + 1;
+    saveLocalWishes(list);
+    return true;
+  }
+  return false;
+}
+
+export function subscribeWishesRealtime(
+  onInsert?: (wish: WishSubmission) => void,
+  onUpdate?: (wish: WishSubmission) => void
+): () => void {
+  const client = getSupabaseClient();
+  if (!client) return () => {};
+
+  try {
+    const channelId = `baby-wishes-realtime-${Math.random().toString(36).slice(2, 9)}`;
+    const channel = client
+      .channel(channelId)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: BABY_CONFIG.backend.wishesTable,
+        },
+        (payload) => {
+          if (payload.new && onInsert) {
+            onInsert(mapSupabaseWish(payload.new as WishRecord));
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: BABY_CONFIG.backend.wishesTable,
+        },
+        (payload) => {
+          if (payload.new && onUpdate) {
+            onUpdate(mapSupabaseWish(payload.new as WishRecord));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      try {
+        client.removeChannel(channel);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  } catch {
+    return () => {};
+  }
 }

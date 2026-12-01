@@ -12,6 +12,7 @@ export const locales = {
 export type TranslationDict = typeof vi | typeof en;
 
 export function getSavedLocale(): Locale {
+  if (typeof window === 'undefined') return 'vi';
   try {
     const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
     if (stored === 'vi' || stored === 'en') {
@@ -24,6 +25,7 @@ export function getSavedLocale(): Locale {
 }
 
 export function saveLocale(locale: Locale): void {
+  if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
   } catch {

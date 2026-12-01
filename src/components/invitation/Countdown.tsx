@@ -1,6 +1,8 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
-import { BABY_CONFIG } from '../../config/babyConfig';
-import type { TranslationDict } from '../../i18n';
+import { BABY_CONFIG } from '@/config/babyConfig';
+import type { TranslationDict } from '@/i18n';
 
 interface CountdownProps {
   t: TranslationDict;
@@ -31,18 +33,17 @@ function computeTimeRemaining(targetISO: string): TimeRemaining {
 }
 
 export const Countdown: React.FC<CountdownProps> = ({ t }) => {
-  const [remaining, setRemaining] = useState<TimeRemaining>(() =>
-    computeTimeRemaining(BABY_CONFIG.event.celebrationDateISO)
-  );
+  const [remaining, setRemaining] = useState<TimeRemaining | null>(null);
 
   useEffect(() => {
+    setRemaining(computeTimeRemaining(BABY_CONFIG.event.celebrationDateISO));
     const id = window.setInterval(() => {
       setRemaining(computeTimeRemaining(BABY_CONFIG.event.celebrationDateISO));
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  if (remaining.finished) {
+  if (remaining?.finished) {
     return (
       <div className="pixel-box-sm bg-[#CBEFD8] px-5 py-4 text-center">
         <p className="text-base font-extrabold text-[#3E261B]">
@@ -53,10 +54,26 @@ export const Countdown: React.FC<CountdownProps> = ({ t }) => {
   }
 
   const items = [
-    { value: remaining.days, label: t.eventInfo.units.days, bg: 'bg-[#FAD4DF]' },
-    { value: remaining.hours, label: t.eventInfo.units.hours, bg: 'bg-[#FDE69A]' },
-    { value: remaining.minutes, label: t.eventInfo.units.minutes, bg: 'bg-[#CFEBF9]' },
-    { value: remaining.seconds, label: t.eventInfo.units.seconds, bg: 'bg-[#CBEFD8]' },
+    {
+      value: remaining ? String(remaining.days).padStart(2, '0') : '--',
+      label: t.eventInfo.units.days,
+      bg: 'bg-[#FAD4DF]',
+    },
+    {
+      value: remaining ? String(remaining.hours).padStart(2, '0') : '--',
+      label: t.eventInfo.units.hours,
+      bg: 'bg-[#FDE69A]',
+    },
+    {
+      value: remaining ? String(remaining.minutes).padStart(2, '0') : '--',
+      label: t.eventInfo.units.minutes,
+      bg: 'bg-[#CFEBF9]',
+    },
+    {
+      value: remaining ? String(remaining.seconds).padStart(2, '0') : '--',
+      label: t.eventInfo.units.seconds,
+      bg: 'bg-[#CBEFD8]',
+    },
   ];
 
   return (
@@ -71,7 +88,7 @@ export const Countdown: React.FC<CountdownProps> = ({ t }) => {
             className={`pixel-box-sm flex flex-col items-center justify-center px-2 py-3.5 sm:py-4 ${item.bg}`}
           >
             <span className="font-pixel text-lg sm:text-2xl text-[#3E261B] tabular-nums">
-              {String(item.value).padStart(2, '0')}
+              {item.value}
             </span>
             <span className="mt-1.5 text-xs font-extrabold text-[#5C3D2E]">
               {item.label}

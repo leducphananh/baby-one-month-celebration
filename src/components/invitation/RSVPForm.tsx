@@ -1,9 +1,11 @@
+'use client';
+
 import React, { useState } from 'react';
 import { Check, Info } from 'lucide-react';
-import type { Locale } from '../../config/babyConfig';
-import type { TranslationDict } from '../../i18n';
-import { submitRSVP } from '../../services/rsvpService';
-import { audioEngine } from '../../utils/audioEngine';
+import type { Locale } from '@/config/babyConfig';
+import type { TranslationDict } from '@/i18n';
+import { submitRSVP } from '@/services/rsvpService';
+import { audioEngine } from '@/utils/audioEngine';
 import { PixelHeart, PixelStar } from '../pixel/PixelSprites';
 
 interface RSVPFormProps {
@@ -17,11 +19,13 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
   const [attending, setAttending] = useState<boolean>(true);
   const [guestCount, setGuestCount] = useState<number>(1);
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // Honeypot
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedState, setSubmittedState] = useState<{
     persistedToBackend: boolean;
+    mode?: 'google_sheet' | 'supabase' | 'local';
   } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -29,7 +33,7 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
     setError(null);
 
     const trimmedName = guestName.trim();
-    if (!trimmedName) {
+    if (!trimmedName || trimmedName.length < 2) {
       setError(t.rsvp.errors.nameRequired);
       return;
     }
@@ -46,16 +50,28 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
       attending,
       guestCount: attending ? guestCount : 0,
       message: message.trim(),
+      website,
     });
     setSubmitting(false);
 
     if (!result.ok) {
-      setError(t.rsvp.errors.genericError);
+      if (result.code === 'INVALID_PHONE') {
+        setError(t.rsvp.errors.phoneInvalid);
+      } else if (result.code === 'INVALID_MESSAGE') {
+        setError(t.rsvp.errors.messageInvalid);
+      } else if (result.code === 'INVALID_NAME') {
+        setError(t.rsvp.errors.nameRequired);
+      } else {
+        setError(t.rsvp.errors.genericError);
+      }
       return;
     }
 
     audioEngine.playSfx('levelComplete');
-    setSubmittedState({ persistedToBackend: result.persistedToBackend });
+    setSubmittedState({
+      persistedToBackend: result.persistedToBackend,
+      mode: result.mode,
+    });
   };
 
   const handleReset = () => {
@@ -65,6 +81,7 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
     setAttending(true);
     setGuestCount(1);
     setMessage('');
+    setWebsite('');
     setError(null);
     setSubmittedState(null);
   };
@@ -118,9 +135,11 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
               <div className="mt-5 flex items-start gap-2.5 border-2 border-[#5C3D2E] bg-[#FFF5E4] p-3.5 text-left text-xs sm:text-sm font-semibold text-[#6E4B3A]">
                 <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#8A6B5C]" />
                 <span>
-                  {submittedState.persistedToBackend
-                    ? t.rsvp.backendSavedNotice
-                    : t.rsvp.localModeNotice}
+                  {submittedState.mode === 'google_sheet'
+                    ? t.rsvp.googleSheetSavedNotice
+                    : submittedState.persistedToBackend
+                      ? t.rsvp.backendSavedNotice
+                      : t.rsvp.localModeNotice}
                 </span>
               </div>
 
@@ -134,6 +153,19 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              {/* Hidden Honeypot Anti-Bot Field */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="rsvp-website">Website</label>
+                <input
+                  id="rsvp-website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </div>
+
               {/* Guest Name */}
               <div>
                 <label
@@ -222,7 +254,7 @@ export const RSVPForm: React.FC<RSVPFormProps> = ({ locale, t }) => {
                   >
                     {t.rsvp.fields.guests}
                   </label>
-                  <div className="mt-1.5 flex items-center gap-2">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     {[1, 2, 3, 4, 5].map((num) => (
                       <button
                         key={num}

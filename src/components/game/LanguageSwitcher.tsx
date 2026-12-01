@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import type { Locale } from '../../config/babyConfig';
 import { audioEngine } from '../../utils/audioEngine';

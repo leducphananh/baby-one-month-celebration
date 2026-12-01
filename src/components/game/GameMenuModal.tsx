@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Check, Lock, RotateCcw, SkipForward, X } from 'lucide-react';
 import type { TranslationDict } from '../../i18n';

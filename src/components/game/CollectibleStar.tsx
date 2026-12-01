@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import { PixelHeart, PixelStar } from '../pixel/PixelSprites';
 import { audioEngine } from '../../utils/audioEngine';

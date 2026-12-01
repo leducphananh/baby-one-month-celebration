@@ -15,7 +15,7 @@
   }
 
   html {
-    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans), 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
     overflow-x: hidden;
   }
@@ -30,12 +30,12 @@
 
 /* Crisp Pixel Typography Helpers */
 .font-pixel {
-  font-family: 'Press Start 2P', 'Nunito', monospace;
+  font-family: var(--font-pixel), 'Press Start 2P', var(--font-sans), monospace;
   letter-spacing: 0.03em;
 }
 
 .font-pixel-vi {
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-sans), 'Nunito', sans-serif;
   font-weight: 900;
   letter-spacing: 0.015em;
 }

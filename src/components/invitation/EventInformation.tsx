@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { CalendarPlus, Clock, Download, MapPin } from 'lucide-react';
 import { BABY_CONFIG, type Locale } from '../../config/babyConfig';

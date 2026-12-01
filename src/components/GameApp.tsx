@@ -1,7 +1,9 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
-import type { Locale } from '../config/babyConfig';
-import { getSavedLocale, locales, saveLocale } from '../i18n';
-import { audioEngine } from '../utils/audioEngine';
+import type { Locale } from '@/config/babyConfig';
+import { getSavedLocale, locales, saveLocale } from '@/i18n';
+import { audioEngine } from '@/utils/audioEngine';
 import { GameHUD } from './game/GameHUD';
 import { GameMenuModal } from './game/GameMenuModal';
 import { LevelTransition } from './game/LevelTransition';
@@ -15,6 +17,7 @@ import { EventInformation } from './invitation/EventInformation';
 import { BabyGallery } from './invitation/BabyGallery';
 import { RSVPForm } from './invitation/RSVPForm';
 import { WishesSection } from './invitation/WishesSection';
+import { LiveWishToast } from './invitation/LiveWishToast';
 import { FinalScreen } from './invitation/FinalScreen';
 
 const PROGRESS_STORAGE_KEY = 'pixel_baby_adventure_progress_v1';
@@ -26,12 +29,17 @@ interface SavedProgress {
   collectedIds: string[];
 }
 
+const DEFAULT_PROGRESS: SavedProgress = {
+  currentLevel: 0,
+  highestUnlocked: 0,
+  collectedIds: [],
+};
+
 function loadSavedProgress(): SavedProgress {
+  if (typeof window === 'undefined') return DEFAULT_PROGRESS;
   try {
     const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) {
-      return { currentLevel: 0, highestUnlocked: 0, collectedIds: [] };
-    }
+    if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<SavedProgress>;
     const currentLevel =
       typeof parsed.currentLevel === 'number' &&
@@ -50,15 +58,15 @@ function loadSavedProgress(): SavedProgress {
       : [];
     return { currentLevel, highestUnlocked, collectedIds };
   } catch {
-    return { currentLevel: 0, highestUnlocked: 0, collectedIds: [] };
+    return DEFAULT_PROGRESS;
   }
 }
 
 export const GameApp: React.FC = () => {
-  const [locale, setLocale] = useState<Locale>(() => getSavedLocale());
-  const [progress, setProgress] = useState<SavedProgress>(() =>
-    loadSavedProgress()
-  );
+  // Deterministic SSR defaults; hydrate from localStorage after mount to prevent hydration mismatch
+  const [locale, setLocale] = useState<Locale>('vi');
+  const [progress, setProgress] = useState<SavedProgress>(DEFAULT_PROGRESS);
+  const [hydrated, setHydrated] = useState(false);
 
   // Audio defaults: music OFF (no autoplay), SFX ON
   const [musicEnabled, setMusicEnabled] = useState(false);
@@ -66,14 +74,21 @@ export const GameApp: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [transitionLabel, setTransitionLabel] = useState<string | null>(null);
 
+  useEffect(() => {
+    setLocale(getSavedLocale());
+    setProgress(loadSavedProgress());
+    setHydrated(true);
+  }, []);
+
   const t = locales[locale];
   const starsScore = Math.min(
     MAX_STARS_SCORE,
     progress.collectedIds.length * 10
   );
 
-  // Persist progress whenever it changes
+  // Persist progress only after client hydration
   useEffect(() => {
+    if (!hydrated) return;
     try {
       window.localStorage.setItem(
         PROGRESS_STORAGE_KEY,
@@ -82,7 +97,7 @@ export const GameApp: React.FC = () => {
     } catch {
       // Ignore storage restrictions
     }
-  }, [progress]);
+  }, [progress, hydrated]);
 
   // Keep <html lang> synced with active language
   useEffect(() => {
@@ -151,11 +166,7 @@ export const GameApp: React.FC = () => {
   const handleRestartAdventure = () => {
     setTransitionLabel(`${t.hud.levelPrefix} 0 · ${t.menu.levels[0]}`);
     window.setTimeout(() => {
-      setProgress({
-        currentLevel: 0,
-        highestUnlocked: 0,
-        collectedIds: [],
-      });
+      setProgress(DEFAULT_PROGRESS);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }, 260);
     window.setTimeout(() => {
@@ -237,6 +248,7 @@ export const GameApp: React.FC = () => {
               t={t}
               onReplayAdventure={handleRestartAdventure}
             />
+            <LiveWishToast t={t} />
           </div>
         )}
       </main>

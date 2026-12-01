@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Music, Volume2, VolumeX } from 'lucide-react';
 import type { TranslationDict } from '../../i18n';

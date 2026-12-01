@@ -123,7 +123,7 @@ export const BABY_CONFIG: BabyEventConfig = {
   gallery: [
     {
       id: 'photo-1',
-      src: '/src/assets/images/baby_gallery_day1_sleep_1796010103396.jpg',
+      src: '/images/baby/baby_gallery_day1_sleep_1796010103396.jpg',
       dayLabel: { vi: 'Ngày 1', en: 'Day 1' },
       caption: {
         vi: 'Giấc ngủ bình yên đầu tiên trong chiếc khăn len ấm áp.',
@@ -136,7 +136,7 @@ export const BABY_CONFIG: BabyEventConfig = {
     },
     {
       id: 'photo-2',
-      src: '/src/assets/images/baby_gallery_tiny_hands_1796010104777.jpg',
+      src: '/images/baby/baby_gallery_tiny_hands_1796010104777.jpg',
       dayLabel: { vi: 'Ngày 5', en: 'Day 5' },
       caption: {
         vi: 'Bàn tay tí hon nắm chặt ngón tay ba mẹ không rời.',
@@ -149,7 +149,7 @@ export const BABY_CONFIG: BabyEventConfig = {
     },
     {
       id: 'photo-3',
-      src: '/src/assets/images/baby_gallery_sweet_yawn_1796010105804.jpg',
+      src: '/images/baby/baby_gallery_sweet_yawn_1796010105804.jpg',
       dayLabel: { vi: 'Ngày 12', en: 'Day 12' },
       caption: {
         vi: 'Cái ngáp ngủ siêu cưng bên cạnh bạn thỏ bông.',
@@ -162,7 +162,7 @@ export const BABY_CONFIG: BabyEventConfig = {
     },
     {
       id: 'photo-4',
-      src: '/src/assets/images/baby_gallery_first_smile_1796010106835.jpg',
+      src: '/images/baby/baby_gallery_first_smile_1796010106835.jpg',
       dayLabel: { vi: 'Ngày 19', en: 'Day 19' },
       caption: {
         vi: 'Nụ cười mỉm ngọt ngào trong giấc mơ trưa đầy nắng.',
@@ -175,7 +175,7 @@ export const BABY_CONFIG: BabyEventConfig = {
     },
     {
       id: 'photo-5',
-      src: '/src/assets/images/baby_gallery_tiny_feet_1796010109333.jpg',
+      src: '/images/baby/baby_gallery_tiny_feet_1796010109333.jpg',
       dayLabel: { vi: 'Ngày 25', en: 'Day 25' },
       caption: {
         vi: 'Đôi bàn chân bé xíu sẵn sàng cho những chuyến phiêu lưu.',
@@ -188,7 +188,7 @@ export const BABY_CONFIG: BabyEventConfig = {
     },
     {
       id: 'photo-6',
-      src: '/src/assets/images/baby_gallery_family_love_1796010108862.jpg',
+      src: '/images/baby/baby_gallery_family_love_1796010108862.jpg',
       dayLabel: { vi: 'Ngày 30', en: 'Day 30' },
       caption: {
         vi: 'Tròn 30 ngày bé nằm gọn trong vòng tay yêu thương của ba mẹ.',

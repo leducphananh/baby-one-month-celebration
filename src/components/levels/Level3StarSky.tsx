@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import type { Locale } from '../../config/babyConfig';
 import type { TranslationDict } from '../../i18n';
